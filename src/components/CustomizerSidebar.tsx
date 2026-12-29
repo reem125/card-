@@ -78,7 +78,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
 }) => {
   const t = UI_TRANSLATIONS[currentLanguage];
   const isRtl = currentLanguage === 'ar';
-  // Occasion cards only accept the two names; every other option is shown greyed out
+  // Occasion cards only accept the two names with their font, size and color; every other option is greyed out
   const isOccasion = isOccasionTemplate(template);
   const occasionNames = getOccasionNames(employeeData);
   const lockableClass = 'min-w-0 disabled:opacity-40 disabled:grayscale disabled:pointer-events-none';
@@ -783,8 +783,8 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                 ))}
                 <p className="text-[11px] text-slate-500 leading-snug">
                   {currentLanguage === 'ar'
-                    ? 'بطاقات المناسبات تقبل الاسم فقط، وباقي الخيارات غير متاحة.'
-                    : 'Occasion cards only need your name. The other options are not available.'}
+                    ? 'بطاقات المناسبات تقبل الاسم فقط، ويمكنك تغيير نوع الخط وحجمه ولونه.'
+                    : 'Occasion cards only need your name. You can change its font, size and color below.'}
                 </p>
               </>
             ) : (
@@ -1123,7 +1123,6 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
           </section>
         )}
 
-        <fieldset disabled={isOccasion} className={`space-y-6 ${lockableClass}`}>
         <hr className="border-slate-100" />
 
         {/* Step 3: Typography & Style Controls */}
@@ -1191,7 +1190,9 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
               onChange={(e) => onUpdateElement(activeElement.id, { fontFamily: e.target.value })}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#00A3E0]/30 focus:border-[#00A3E0] text-slate-900 font-medium"
             >
-              {OFFICIAL_FONTS.map((font) => (
+              {OFFICIAL_FONTS.filter(
+                (font) => activeElement?.id !== 'name-ar' || font.supportedScripts.includes('arabic')
+              ).map((font) => (
                 <option key={font.family} value={font.family}>
                   {currentLanguage === 'ar' ? font.labelAr : font.labelEn}
                 </option>
@@ -1218,7 +1219,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
             </div>
 
             {/* Font Weight */}
-            <div className="space-y-1.5">
+            <fieldset disabled={isOccasion} className={`space-y-1.5 ${lockableClass}`}>
               <span className="text-xs font-semibold text-slate-700 block">{t.fontWeight}</span>
               <select
                 value={activeElement?.fontWeight || '700'}
@@ -1235,11 +1236,11 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                 <option value="700">{currentLanguage === 'ar' ? 'عريض (Bold)' : 'Bold (700)'}</option>
                 <option value="800">{currentLanguage === 'ar' ? 'عريض جداً (ExtraBold)' : 'ExtraBold (800)'}</option>
               </select>
-            </div>
+            </fieldset>
           </div>
 
           {/* Alignment & Shadow */}
-          <div className="flex items-center justify-between gap-3 pt-1">
+          <fieldset disabled={isOccasion} className={`flex items-center justify-between gap-3 pt-1 ${lockableClass}`}>
             {/* Alignment buttons */}
             <div className="flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
               <button
@@ -1281,7 +1282,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
               />
               <span>{currentLanguage === 'ar' ? 'ظل متباين' : 'Contrast Shadow'}</span>
             </label>
-          </div>
+          </fieldset>
         </section>
 
         <hr className="border-slate-100" />
@@ -1346,7 +1347,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
         <hr className="border-slate-100" />
 
         {/* Step 4: Fine-Tuning Positioning Controls */}
-        <section className="space-y-3">
+        <fieldset disabled={isOccasion} className={`space-y-3 ${lockableClass}`}>
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-800 tracking-wide uppercase">
               {currentLanguage === 'ar' ? 'محاذاة وتحريك دقيق' : 'Precision Nudge & Center'}
@@ -1413,7 +1414,6 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
               </button>
             </div>
           </div>
-        </section>
         </fieldset>
       </div>
     </aside>
