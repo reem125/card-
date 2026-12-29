@@ -51,6 +51,8 @@ export interface Template {
 
 export interface EmployeeData {
   fullName: string;
+  nameEn?: string;
+  nameAr?: string;
   roleTitle: string;
   department: string;
   optionalText?: string;
