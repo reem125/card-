@@ -25,6 +25,7 @@ import {
   loginAdminApi,
   hasAdminSession,
 } from './services/templateService';
+import { buildOccasionElements, getOccasionNames, isOccasionTemplate } from './utils/occasionTemplate';
 import { Header } from './components/Header';
 import { TemplateGallery } from './components/TemplateGallery';
 import { TemplateCanvas } from './components/TemplateCanvas';
@@ -313,7 +314,10 @@ export default function App() {
     const existingOptional = elements.find((el) => el.id === 'optional');
     const existingOptional2 = elements.find((el) => el.id === 'optional-2');
 
-    if (template.defaultElements && template.defaultElements.length > 0) {
+    if (isOccasionTemplate(template)) {
+      setElements(buildOccasionElements(template, employeeData));
+      setSelectedElementId('name-en');
+    } else if (template.defaultElements && template.defaultElements.length > 0) {
       setElements(
         template.defaultElements.map((el) => {
           if (el.id === 'optional') {
@@ -418,6 +422,13 @@ export default function App() {
     }
     setActiveView('editor');
     setCurrentStep(2);
+  };
+
+  // The selected template can change without going through the gallery (e.g. after an admin publishes one)
+  const syncElementsWithTemplate = () => {
+    if (isOccasionTemplate(selectedTemplate) !== elements.some((el) => el.id === 'name-en')) {
+      handleSelectTemplate(selectedTemplate);
+    }
   };
 
   // Update specific text element properties
@@ -607,6 +618,8 @@ export default function App() {
 
   const t = UI_TRANSLATIONS[currentLanguage];
   const isRtl = currentLanguage === 'ar';
+  const isOccasion = isOccasionTemplate(selectedTemplate);
+  const occasionNames = getOccasionNames(employeeData);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans">
@@ -635,14 +648,18 @@ export default function App() {
         }}
         currentStep={currentStep}
         onStepClick={(step) => {
+          if (step !== 1) syncElementsWithTemplate();
           setCurrentStep(step);
           if (step === 1) setActiveView('gallery');
           else if (step === 5) setIsExportModalOpen(true);
           else setActiveView('editor');
         }}
-        onOpenExport={() => setIsExportModalOpen(true)}
+        onOpenExport={() => {
+          syncElementsWithTemplate();
+          setIsExportModalOpen(true);
+        }}
         hasSelectedTemplate={Boolean(selectedTemplate)}
-        onOpenAiAssistant={() => setIsAiModalOpen(true)}
+        onOpenAiAssistant={isOccasion ? undefined : () => setIsAiModalOpen(true)}
         isSyncing={isSyncing}
         cloudConnected={cloudStatus?.connected}
       />
@@ -765,7 +782,8 @@ export default function App() {
                 {/* Optional Text Box 1 Button in Change Template part */}
                 <button
                   onClick={() => handleToggleOptionalText()}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all border ${
+                  disabled={isOccasion}
+                  className={`disabled:opacity-40 disabled:grayscale disabled:pointer-events-none px-2.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all border ${
                     isOptionalTextActive
                       ? 'bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#005A9C] border-[#00A3E0]/40 font-bold shadow-2xs'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
@@ -788,7 +806,8 @@ export default function App() {
                 {/* Optional Text Box 2 Button in Change Template part */}
                 <button
                   onClick={() => handleToggleOptionalText2()}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all border ${
+                  disabled={isOccasion}
+                  className={`disabled:opacity-40 disabled:grayscale disabled:pointer-events-none px-2.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all border ${
                     isOptionalText2Active
                       ? 'bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#005A9C] border-[#00A3E0]/40 font-bold shadow-2xs'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
@@ -866,7 +885,8 @@ export default function App() {
                 {/* AI Assistant Button */}
                 <button
                   onClick={() => setIsAiModalOpen(true)}
-                  className="px-3 py-1.5 text-xs font-bold text-[#005A9C] bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#00A3E0]/30 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+                  disabled={isOccasion}
+                  className="disabled:opacity-40 disabled:grayscale disabled:pointer-events-none px-3 py-1.5 text-xs font-bold text-[#005A9C] bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#00A3E0]/30 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#00A3E0]" />
                   <span className="hidden md:inline">{t.aiSmartPlacement}</span>
@@ -982,8 +1002,8 @@ export default function App() {
         onClose={() => setIsExportModalOpen(false)}
         template={selectedTemplate}
         elements={elements}
-        employeeName={employeeData.fullName}
-        employeeData={employeeData}
+        employeeName={isOccasion ? occasionNames.nameEn || occasionNames.nameAr : employeeData.fullName}
+        employeeData={isOccasion ? { ...employeeData, roleTitle: '', department: '' } : employeeData}
         currentLanguage={currentLanguage}
       />
     </div>
