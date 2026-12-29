@@ -12,6 +12,7 @@ import {
   SIGNATURE_FONTS,
   UI_TRANSLATIONS,
 } from '../data/brandAssets';
+import { getOccasionNames, isOccasionTemplate } from '../utils/occasionTemplate';
 import {
   Type,
   Palette,
@@ -77,6 +78,10 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
 }) => {
   const t = UI_TRANSLATIONS[currentLanguage];
   const isRtl = currentLanguage === 'ar';
+  // Occasion cards only accept the two names; every other option is shown greyed out
+  const isOccasion = isOccasionTemplate(template);
+  const occasionNames = getOccasionNames(employeeData);
+  const lockableClass = 'min-w-0 disabled:opacity-40 disabled:grayscale disabled:pointer-events-none';
 
   // Current active text element being edited (defaults to 'name')
   const activeElement = elements.find((el) => el.id === (selectedElementId || 'name')) || elements[0];
@@ -110,7 +115,8 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
         {/* AI Smart Assist CTA Button */}
         <button
           onClick={onOpenAiAssistant}
-          className="flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-[#005A9C] bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#00A3E0]/30 rounded-lg transition-colors cursor-pointer shadow-2xs"
+          disabled={isOccasion}
+          className="disabled:opacity-40 disabled:grayscale disabled:pointer-events-none flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-[#005A9C] bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#00A3E0]/30 rounded-lg transition-colors cursor-pointer shadow-2xs"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#00A3E0]" />
           <span>{currentLanguage === 'ar' ? 'الضبط الذكي' : 'AI Smart Fix'}</span>
@@ -119,7 +125,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
 
       <div className="p-5 flex-1 overflow-y-auto space-y-6">
         {/* Step 2: Information Inputs */}
-        {template.category === 'certificates' || elements.some((e) => e.id.startsWith('cert-')) ? (
+        {!isOccasion && (template.category === 'certificates' || elements.some((e) => e.id.startsWith('cert-'))) ? (
           /* ================= Certificate 5 Text Boxes + Optional ================= */
           <section className="space-y-3.5">
             <div className="flex items-center justify-between">
@@ -731,33 +737,88 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
         ) : (
           /* ================= Regular Templates (Name, Role, Department + Optional) ================= */
           <section className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-800 tracking-wide uppercase flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-slate-500" />
-                <span>{t.employeeNameLabel}</span>
-              </label>
-              <span className="text-[10px] text-slate-400 font-medium">
-                {currentLanguage === 'ar' ? 'عربي / English' : 'Arabic / English'}
-              </span>
-            </div>
+            {isOccasion ? (
+              <>
+                {[
+                  {
+                    id: 'name-en',
+                    field: 'nameEn',
+                    label: currentLanguage === 'ar' ? 'الاسم بالإنجليزية' : 'English Name',
+                    placeholder: 'e.g. Dr. Ahmed Al-Otaibi',
+                    dir: 'ltr',
+                    value: occasionNames.nameEn,
+                  },
+                  {
+                    id: 'name-ar',
+                    field: 'nameAr',
+                    label: currentLanguage === 'ar' ? 'الاسم بالعربية' : 'Arabic Name',
+                    placeholder: 'مثال: د. أحمد العتيبي',
+                    dir: 'rtl',
+                    value: occasionNames.nameAr,
+                  },
+                ].map((item) => (
+                  <div key={item.id} className="space-y-1.5">
+                    <label
+                      htmlFor={`occasion-${item.id}`}
+                      className="text-xs font-bold text-slate-800 tracking-wide uppercase flex items-center gap-1.5"
+                    >
+                      <User className="w-3.5 h-3.5 text-slate-500" />
+                      <span>{item.label}</span>
+                    </label>
+                    <input
+                      id={`occasion-${item.id}`}
+                      type="text"
+                      dir={item.dir}
+                      value={item.value}
+                      onFocus={() => onSelectElement(item.id)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onUpdateEmployeeData({ [item.field]: val });
+                        onUpdateElement(item.id, { text: val });
+                      }}
+                      placeholder={item.placeholder}
+                      className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#00A3E0]/30 focus:border-[#00A3E0] transition-all text-slate-900"
+                    />
+                  </div>
+                ))}
+                <p className="text-[11px] text-slate-500 leading-snug">
+                  {currentLanguage === 'ar'
+                    ? 'بطاقات المناسبات تقبل الاسم فقط، وباقي الخيارات غير متاحة.'
+                    : 'Occasion cards only need your name. The other options are not available.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-800 tracking-wide uppercase flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{t.employeeNameLabel}</span>
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-medium">
+                    {currentLanguage === 'ar' ? 'عربي / English' : 'Arabic / English'}
+                  </span>
+                </div>
 
-            <input
-              type="text"
-              dir="auto"
-              value={employeeData.fullName}
-              onChange={(e) => {
-                const val = e.target.value;
-                onUpdateEmployeeData({ fullName: val });
-                onUpdateElement('name', { text: val });
-              }}
-              placeholder={t.employeeNamePlaceholder}
-              className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#00A3E0]/30 focus:border-[#00A3E0] transition-all text-slate-900"
-            />
+                <input
+                  type="text"
+                  dir="auto"
+                  value={employeeData.fullName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onUpdateEmployeeData({ fullName: val });
+                    onUpdateElement('name', { text: val });
+                  }}
+                  placeholder={t.employeeNamePlaceholder}
+                  className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#00A3E0]/30 focus:border-[#00A3E0] transition-all text-slate-900"
+                />
+              </>
+            )}
 
+            <fieldset disabled={isOccasion} className={`space-y-3.5 ${lockableClass}`}>
             {/* Job Title / Role */}
             {(() => {
               const el = elements.find((item) => item.id === 'role');
-              const isVis = el?.isVisible !== false;
+              const isVis = !isOccasion && el?.isVisible !== false;
               return (
                 <div className={`p-3 rounded-xl border transition-all ${isVis ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200/60 opacity-80'}`}>
                   <div className="flex items-center justify-between mb-1.5">
@@ -813,7 +874,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
             {(() => {
               const deptElement = elements.find((item) => item.id === 'department');
               // If there's an explicit 'department' element, use its visibility, or let the user toggle
-              const isVis = deptElement ? deptElement.isVisible !== false : true;
+              const isVis = !isOccasion && (deptElement ? deptElement.isVisible !== false : true);
               return (
                 <div className={`p-3 rounded-xl border transition-all ${isVis ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200/60 opacity-80'}`}>
                   <div className="flex items-center justify-between mb-1.5">
@@ -913,7 +974,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                   <span>{t.optionalTextBox1 || (currentLanguage === 'ar' ? 'مربع نص اختياري ١' : 'Optional Text Box 1')}</span>
                 </label>
                 <div className="flex items-center gap-2">
-                  {isOptionalTextActive && (
+                  {!isOccasion && isOptionalTextActive && (
                     <button
                       type="button"
                       onClick={() => onSelectElement('optional')}
@@ -926,13 +987,13 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                     type="button"
                     onClick={() => onToggleOptionalText(!isOptionalTextActive)}
                     className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer ${
-                      isOptionalTextActive ? 'bg-[#00A3E0]' : 'bg-slate-300'
+                      !isOccasion && isOptionalTextActive ? 'bg-[#00A3E0]' : 'bg-slate-300'
                     }`}
                     title="Toggle optional text box 1"
                   >
                     <div
                       className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform absolute top-0.5 ${
-                        isOptionalTextActive ? 'end-0.5' : 'start-0.5'
+                        !isOccasion && isOptionalTextActive ? 'end-0.5' : 'start-0.5'
                       }`}
                     />
                   </button>
@@ -940,7 +1001,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
               </div>
               <p className="text-[11px] text-slate-500 leading-snug">{t.optionalTextDesc}</p>
 
-              {isOptionalTextActive && (
+              {!isOccasion && isOptionalTextActive && (
                 <div className="space-y-2 pt-1 animate-in fade-in duration-150">
                   <input
                     type="text"
@@ -989,7 +1050,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                   <span>{t.optionalTextBox2 || (currentLanguage === 'ar' ? 'مربع نص اختياري ٢' : 'Optional Text Box 2')}</span>
                 </label>
                 <div className="flex items-center gap-2">
-                  {isOptionalText2Active && (
+                  {!isOccasion && isOptionalText2Active && (
                     <button
                       type="button"
                       onClick={() => onSelectElement('optional-2')}
@@ -1002,13 +1063,13 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                     type="button"
                     onClick={() => onToggleOptionalText2(!isOptionalText2Active)}
                     className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer ${
-                      isOptionalText2Active ? 'bg-[#00A3E0]' : 'bg-slate-300'
+                      !isOccasion && isOptionalText2Active ? 'bg-[#00A3E0]' : 'bg-slate-300'
                     }`}
                     title="Toggle optional text box 2"
                   >
                     <div
                       className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform absolute top-0.5 ${
-                        isOptionalText2Active ? 'end-0.5' : 'start-0.5'
+                        !isOccasion && isOptionalText2Active ? 'end-0.5' : 'start-0.5'
                       }`}
                     />
                   </button>
@@ -1018,7 +1079,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                 {t.optionalText2Desc || (currentLanguage === 'ar' ? 'أضف حقلاً إضافياً ثانياً للمدينة، الفرع، الهاتف، أو الملاحظات.' : 'Add a second text line for branch, phone/ext, date, or notice.')}
               </p>
 
-              {isOptionalText2Active && (
+              {!isOccasion && isOptionalText2Active && (
                 <div className="space-y-2 pt-1 animate-in fade-in duration-150">
                   <input
                     type="text"
@@ -1058,9 +1119,11 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
                 </div>
               )}
             </div>
+            </fieldset>
           </section>
         )}
 
+        <fieldset disabled={isOccasion} className={`space-y-6 ${lockableClass}`}>
         <hr className="border-slate-100" />
 
         {/* Step 3: Typography & Style Controls */}
@@ -1351,6 +1414,7 @@ export const CustomizerSidebar: React.FC<CustomizerSidebarProps> = ({
             </div>
           </div>
         </section>
+        </fieldset>
       </div>
     </aside>
   );
